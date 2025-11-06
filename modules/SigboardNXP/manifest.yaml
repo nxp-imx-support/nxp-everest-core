@@ -1,0 +1,43 @@
+description: Driver module for the NXP EVSE-SIG-BRD2X
+config:
+  serial_port:
+    description: Serial port the Sigboard is connected to
+    type: string
+    default: /dev/ttymxc2
+  baud_rate:
+    description: Serial baud rate to use when communicating with the Sigboard
+    type: integer
+    minimum: 9600
+    maximum: 230400
+    default: 115200
+  meter_present:
+    description: Powermeter connected to Sigboard
+    type: boolean
+    default: true
+  caps_min_current_A:
+    description: Minimal current on AC side. For AC this is typically 6, but for HLC this can be less. -1 means use limit reported by HW.
+    type: integer
+    default: -1
+  caps_max_current_A:
+    description: Maximum current on AC side. For AC this is typically 16 or 32, but for HLC this can be less. -1 means use limit reported by HW.
+    type: integer
+    default: -1
+  debug:
+    description: Activate extra logging for UART comms. 
+    type: boolean
+    default: false
+provides:
+  powermeter:
+    interface: powermeter
+    description: provides the Sigboard attached Powermeter
+  board_support:
+    interface: evse_board_support
+    description: provides the board support interface to low level presence pilot, control pilot, relay
+  rcd:
+    interface: ac_rcd
+    description: RCD interface of the connected RCD
+enable_telemetry: true
+metadata:
+  license: https://opensource.org/licenses/Apache-2.0
+  authors:
+    - Octavian-Tiberiu Sirbu, NXP
