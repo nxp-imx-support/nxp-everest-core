@@ -1,0 +1,35 @@
+{
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "spdxVersion": "SPDX-2.3",
+  "creationInfo": {
+    "created": "2025-12-16T09:49:09Z",
+    "creators": [
+      "Organization: NXP"
+    ],
+    "licenseListVersion": "3.26"
+  },
+  "name": " nxp-everest-core-everest-mpu-1.0",
+  "dataLicense": "CC0-1.0",
+  "documentNamespace": "https://nxp.com/spdx/cc342b18-fdba-47d7-8b15-3d0a5503380a",
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-package-cc342b18-fdba-47d7-8b15-3d0a5503380a",
+      "name": " nxp-everest-core",
+      "versionInfo": "everest-mpu-1.0",
+      "licenseConcluded": "(Apache-2.0)",
+      "licenseDeclared": "(Apache-2.0)",
+      "downloadLocation": "https://github.com/EVerest/everest-core.git",
+      "originator": "Organization: NXP",
+      "supplier": "NOASSERTION",
+      "externalRefs": [],
+      "filesAnalyzed": false
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-package-cc342b18-fdba-47d7-8b15-3d0a5503380a"
+    }
+  ]
+}
