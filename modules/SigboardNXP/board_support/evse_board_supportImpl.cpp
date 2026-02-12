@@ -184,13 +184,13 @@ void evse_board_supportImpl::handle_allow_power_on(types::evse_board_support::Po
     mod->serial.allowPowerOn(value.allow_power_on);
 }
 
-types::board_support_common::ProximityPilot evse_board_supportImpl::handle_ac_read_pp_ampacity() {
+/*types::board_support_common::ProximityPilot evse_board_supportImpl::handle_ac_read_pp_ampacity() {
     // FIXME: read PP ampacity from EVSE-SIG-BRD2X, report back maximum current the meter can report for now (32A)
     // Yeti uses Type 2 connectors, while EVSE-SIG-BRD2X is designed to work with Type 1; 
     // Take care when advertising ampacity
     std::lock_guard<std::mutex> lock(capsMutex);
     return last_pp;
-}
+}*/
 
 void evse_board_supportImpl::handle_ac_set_overcurrent_limit_A(double& value) {
     // EVSE-SIG-BRD2X does not support ac_set_overcurrent_limit_A

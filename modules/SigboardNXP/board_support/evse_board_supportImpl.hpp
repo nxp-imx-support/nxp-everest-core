@@ -29,7 +29,7 @@ protected:
     virtual void handle_allow_power_on(types::evse_board_support::PowerOnOff& value) override;
     virtual void handle_ac_switch_three_phases_while_charging(bool& value) override;
     virtual void handle_evse_replug(int& value) override;
-    virtual types::board_support_common::ProximityPilot handle_ac_read_pp_ampacity() override;
+    //virtual types::board_support_common::ProximityPilot handle_ac_read_pp_ampacity() override;
     virtual void handle_ac_set_overcurrent_limit_A(double& value) override;
 
 private:
