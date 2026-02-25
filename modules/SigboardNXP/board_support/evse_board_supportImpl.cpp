@@ -73,16 +73,16 @@ void evse_board_supportImpl::init() {
     std::lock_guard<std::mutex> lock(capsMutex);
 
     caps.min_current_A_import = 6;
-    caps.max_current_A_import = 16;
+    caps.max_current_A_import = 32;
     caps.min_phase_count_import = 1;
-    caps.max_phase_count_import = 1;
+    caps.max_phase_count_import = 3;
     caps.supports_changing_phases_during_charging = false;
     caps.connector_type = types::evse_board_support::Connector_type::IEC62196Type2Cable;
 
     caps.min_current_A_export = 6;
     caps.max_current_A_export = 16;
     caps.min_phase_count_export = 1;
-    caps.max_phase_count_export = 1;
+    caps.max_phase_count_export = 3;
     caps.supports_changing_phases_during_charging = false;
 
     caps.min_current_A_import =
