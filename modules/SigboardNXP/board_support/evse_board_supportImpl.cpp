@@ -171,14 +171,36 @@ void evse_board_supportImpl::handle_pwm_on(double& value) {
     mod->serial.setPWM(value * 10);
 }
 
-void evse_board_supportImpl::handle_pwm_off() {
+
+// -----------------------------------------------------------//
+// function_renamed to cp_state_X1
+// void evse_board_supportImpl::handle_pwm_off() {
+//     EVLOG_info << "PWM_OFF: PWM Value is" << 1000;
+//     mod->serial.setPWM(1000);
+// }
+
+// function_renamed to cp_state_F
+// void evse_board_supportImpl::handle_pwm_F() {
+//     mod->serial.setPWM(0);
+// }
+void evse_board_supportImpl::handle_cp_state_X1()
+{
     EVLOG_info << "PWM_OFF: PWM Value is" << 1000;
     mod->serial.setPWM(1000);
 }
 
-void evse_board_supportImpl::handle_pwm_F() {
+void evse_board_supportImpl::handle_cp_state_F()
+{
     mod->serial.setPWM(0);
 }
+
+void evse_board_supportImpl::handle_cp_state_E()
+{
+    // from YetiDriver
+    EVLOG_warning << "Command cp_state_E is not supported. Ignoring command.";
+}
+
+// ----------------------------------------------------------//
 
 void evse_board_supportImpl::handle_allow_power_on(types::evse_board_support::PowerOnOff& value) {
     mod->serial.allowPowerOn(value.allow_power_on);
@@ -200,9 +222,10 @@ void evse_board_supportImpl::handle_ac_switch_three_phases_while_charging(bool& 
     // EVSE-SIG-BRD2X does not support ac_switch_three_phases_while_charging 
 }
 
-void evse_board_supportImpl::handle_evse_replug(int& value) {
-    // EVSE-SIG-BRD2X does not support evse_replug
-}
+// Function has been removed
+// void evse_board_supportImpl::handle_evse_replug(int& value) {
+//     // EVSE-SIG-BRD2X does not support evse_replug 
+// }
 
 void evse_board_supportImpl::handle_enable(bool& value) {
     enabled = true;
