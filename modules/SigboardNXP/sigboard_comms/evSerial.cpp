@@ -115,6 +115,7 @@ void evSerial::readThread() {
     int n, a = 0;
     uint64_t delta_ms;
     struct timespec start_point, end_point;
+    struct timespec pd_record_ts = {0, 0}, pd_current_ts = {0, 0};
     
     while(true) {
         if(read_turn) {
@@ -137,7 +138,12 @@ void evSerial::readThread() {
                 }
 
                 if (power_data_recv){
-                    signalPowerMeter(power_meter);
+                    clock_gettime(CLOCK_MONOTONIC_RAW, &pd_current_ts);
+                    if(((pd_current_ts.tv_sec - pd_record_ts.tv_sec) * 1000 + (pd_current_ts.tv_nsec - pd_record_ts.tv_nsec) / 1000000) >= 1000)
+                    {
+                        signalPowerMeter(power_meter);
+                        clock_gettime(CLOCK_MONOTONIC_RAW, &pd_record_ts);
+                    }
                     power_data_recv = false;
                 }
                 
