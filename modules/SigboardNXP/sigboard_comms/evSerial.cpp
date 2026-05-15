@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2020 - 2023 Pionix GmbH and Contributors to EVerest
-// Copyright 2025 NXP
+// Copyright 2025-2026 NXP
 
 #include "evSerial.h"
 
 #include <cerrno>
+#include <chrono>
 #include <cstring>
 #include <fstream>
 #include <iostream>
@@ -13,6 +14,14 @@
 
 #include <fcntl.h>
 #include <unistd.h>
+
+namespace {
+// Minimum interval between consecutive powermeter publishes. The Sigboard
+// emits PowerMeter frames at mains-cycle rate (~50 Hz), which saturates the
+// evse_manager MQTT queue under ISO 15118-20. Throttling here matches the
+// ~1 Hz cadence.
+constexpr auto kPowermeterPublishInterval = std::chrono::milliseconds{1000};
+} // namespace
 
 evSerial::evSerial() {
     fd = 0;
@@ -115,7 +124,7 @@ void evSerial::readThread() {
     int n, a = 0;
     uint64_t delta_ms;
     struct timespec start_point, end_point;
-    struct timespec pd_record_ts = {0, 0}, pd_current_ts = {0, 0};
+    auto last_powermeter_publish = std::chrono::steady_clock::time_point{};
     
     while(true) {
         if(read_turn) {
@@ -138,15 +147,14 @@ void evSerial::readThread() {
                 }
 
                 if (power_data_recv){
-                    clock_gettime(CLOCK_MONOTONIC_RAW, &pd_current_ts);
-                    if(((pd_current_ts.tv_sec - pd_record_ts.tv_sec) * 1000 + (pd_current_ts.tv_nsec - pd_record_ts.tv_nsec) / 1000000) >= 1000)
-                    {
+                    const auto now = std::chrono::steady_clock::now();
+                    if (now - last_powermeter_publish >= kPowermeterPublishInterval) {
                         signalPowerMeter(power_meter);
-                        clock_gettime(CLOCK_MONOTONIC_RAW, &pd_record_ts);
+                        last_powermeter_publish = now;
                     }
                     power_data_recv = false;
                 }
-                
+
                 clock_gettime(CLOCK_MONOTONIC_RAW, &end_point);
                 delta_ms = (end_point.tv_sec - start_point.tv_sec) * 1000 + (end_point.tv_nsec - start_point.tv_nsec) / 1000000;
             }
