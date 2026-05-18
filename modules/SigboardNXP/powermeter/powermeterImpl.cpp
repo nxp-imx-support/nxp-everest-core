@@ -1,52 +1,87 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright Pionix GmbH and Contributors to EVerest
-// Copyright 2025 NXP
+// Copyright 2025-2026 NXP
 
 #include "powermeterImpl.hpp"
 #include <utils/date.hpp>
+#include <chrono>
 
 namespace module {
 namespace powermeter {
 
-static types::powermeter::Powermeter sigboard_to_everest(const PowerMeter& p) {
+types::powermeter::Powermeter powermeterImpl::sigboard_to_everest(const PowerMeter& p) {
     types::powermeter::Powermeter j;
 
     j.timestamp = Everest::Date::to_rfc3339(date::utc_clock::now());
     j.meter_id = "EVSE-SIG-BRD2X_POWERMETER";
+
     // EVSE-SIG-BRD2X does not provide phaseSeqError
     //j.phase_seq_error = p.phaseSeqError;
 
+    // The EVSE-SIG-BRD2X is a simulation board emitting unsigned
+    // active-power magnitudes only. For ISO 15118-20 BPT discharge
+    // demos, the operator selects a discharge EVerest config file
+    // with force_discharge_meter: true, and we negate here.
+    const float wattL1 = reverse_meter.load() ? -p.wattL1 : p.wattL1;
 
-    // EVSE-SIG-BRD2X supports only single phase configurations  
-    j.energy_Wh_import.total = p.totalWattHr;
-    j.energy_Wh_import.L1 = p.wattHrL1;
+    // Integrate signed active power over the elapsed interval since the
+    // previous publish to maintain separate monotonic import / export
+    // energy counters on the host. The PowerMeter snapshot struct from
+    // the serial layer is intentionally left stateless.
+    const auto now = std::chrono::steady_clock::now();
+    if (last_sample_time.has_value()) {
+        const auto dt_h = std::chrono::duration<double>(now - *last_sample_time).count() / 3600.0;
+        if (wattL1 >= 0.0f) {
+            energy_wh_import += static_cast<double>(wattL1) * dt_h;
+        } else {
+            energy_wh_export += static_cast<double>(-wattL1) * dt_h;
+        }
+    }
+    last_sample_time = now;
+
+    // EVSE-SIG-BRD2X supports only single phase configurations.
+    j.energy_Wh_import.total = static_cast<float>(energy_wh_import);
+    j.energy_Wh_import.L1 = static_cast<float>(energy_wh_import);
     j.energy_Wh_import.L2 = 0;
     j.energy_Wh_import.L3 = 0;
 
-    // EVSE-SIG-BRD2X supports only single phase configurations  
+    types::units::Energy energy_export;
+    energy_export.total = static_cast<float>(energy_wh_export);
+    energy_export.L1 = static_cast<float>(energy_wh_export);
+    energy_export.L2 = 0;
+    energy_export.L3 = 0;
+    j.energy_Wh_export = energy_export;
+
+    // Active power passed through signed: negative values indicate
+    // discharge (EV -> grid) under ISO 15118-20 BPT.
+    // EVSE-SIG-BRD2X supports only single phase configurations
     types::units::Power pwr;
-    pwr.total = p.wattL1 + p.wattL2 + p.wattL3;
-    pwr.L1 = p.wattL1;
+    pwr.total = wattL1 + p.wattL2 + p.wattL3;
+    pwr.L1 = wattL1;
     pwr.L2 = 0;
     pwr.L3 = 0;
     j.power_W = pwr;
 
-    // EVSE-SIG-BRD2X supports only single phase configurations     
+    // EVSE-SIG-BRD2X supports only single phase configurations
     types::units::Voltage volt;
     volt.L1 = p.vrmsL1;
     volt.L2 = 0;
     volt.L3 = 0;
     j.voltage_V = volt;
 
-    // EVSE-SIG-BRD2X supports only single phase configurations       
+    // RMS current is unsigned by definition; reconstruct direction from
+    // the sign of active power so downstream consumers (and the MQTT
+    // session_info view) see negative current during BPT discharge.
+    // EVSE-SIG-BRD2X supports only single phase configurations
     types::units::Current amp;
-    amp.L1 = p.irmsL1;
+    const float i_signed = (wattL1 >= 0.0f) ? p.irmsL1 : -p.irmsL1;
+    amp.L1 = i_signed;
     amp.L2 = 0;
     amp.L3 = 0;
     amp.N = p.irmsN;
     j.current_A = amp;
 
-     // EVSE-SIG-BRD2X does not provide frequency data, below is hardcoded
+    // EVSE-SIG-BRD2X does not provide frequency data, below is hardcoded
     types::units::Frequency freq;
     freq.L1 = 50;
     freq.L2 = 0;
@@ -57,6 +92,13 @@ static types::powermeter::Powermeter sigboard_to_everest(const PowerMeter& p) {
 }
 
 void powermeterImpl::init() {
+    reverse_meter = mod->config.force_discharge_meter;
+    if (reverse_meter) {
+        EVLOG_info << "SigboardNXP: force_discharge_meter=true; "
+                   << "power_W and current_A will be negated for the "
+                   << "duration of this EVerest session (BPT discharge demo).";
+    }
+
     mod->serial.signalPowerMeter.connect([this](const PowerMeter& p) { publish_powermeter(sigboard_to_everest(p)); });
 }
 

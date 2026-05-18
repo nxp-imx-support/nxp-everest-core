@@ -26,6 +26,17 @@ config:
     description: Activate extra logging for UART comms. 
     type: boolean
     default: false
+  force_discharge_meter:
+    description: |
+      When true, the SigboardNXP powermeter negates wattL1 (and reflects
+      the negative sign in power_W and current_A) before publishing. This
+      is a demo workaround for ISO 15118-20 AC BPT discharge sessions on
+      the EVSE-SIG-BRD2X, which is a simulation-only board emitting
+      unsigned active-power magnitudes (no real metrology, no direction
+      sensing). Use a dedicated EVerest config file for discharge demos
+      and leave at false for normal charging.
+    type: boolean
+    default: false
 provides:
   powermeter:
     interface: powermeter

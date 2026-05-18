@@ -369,8 +369,6 @@ void evSerial::parseMessage(uint8_t* buf,int len) {
 
 void evSerial::processResponse(uint8_t* data,uint8_t cmd) {
 
-    float time_diff = 0;
-
     switch (cmd)
     {
     case 'b':
@@ -438,15 +436,14 @@ void evSerial::processResponse(uint8_t* data,uint8_t cmd) {
         power_meter.vrmsL1 = atof((const char*)data);
         break;
     case '3':
-        // get P data from meter
-        clock_gettime(CLOCK_MONOTONIC_RAW, &current_message);
+        // Get instantaneous active power (P) from meter, in watts. The
+        // Sigboard emits unsigned magnitude only; direction is
+        // imposed downstream in powermeterImpl from the boot-time
+        // force_discharge_meter config flag. Energy integration is
+        // performed in powermeterImpl as well, so the serial layer
+        // only stores the instantaneous sample here.
         power_data_recv = true;
-        time_diff = (float)(current_message.tv_sec - last_message.tv_sec + (float)(current_message.tv_nsec - last_message.tv_nsec) / 1000000000) / 3600;
         power_meter.wattL1 = atof((const char*)data);
-        power_meter.wattHrL1 += power_meter.wattL1 * time_diff;
-        power_meter.totalWattHr = power_meter.wattHrL1;
-        last_message.tv_sec = current_message.tv_sec;
-        last_message.tv_nsec = current_message.tv_nsec;
         break;
     case '4':
         // get State data from meter

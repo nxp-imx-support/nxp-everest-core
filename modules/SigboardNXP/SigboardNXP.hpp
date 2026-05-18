@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright Pionix GmbH and Contributors to EVerest
-// Copyright 2025 NXP
+// Copyright 2025-2026 NXP
+
 #ifndef SIGBOARD_NXP_HPP
 #define SIGBOARD_NXP_HPP
 
@@ -22,6 +23,7 @@ struct Conf {
     int caps_min_current_A;
     int caps_max_current_A;
     bool debug;
+    bool force_discharge_meter;
 };
 
 class SigboardNXP : public Everest::ModuleBase {
