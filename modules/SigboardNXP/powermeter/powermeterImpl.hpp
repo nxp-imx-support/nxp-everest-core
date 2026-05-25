@@ -22,6 +22,11 @@ public:
     powermeterImpl(Everest::ModuleAdapter* ev, const Everest::PtrContainer<SigboardNXP>& mod, Conf& config) :
         powermeterImplBase(ev, "powermeter"), mod(mod), config(config){};
 
+    // Runtime sign control. Called by the parent SigboardNXP module from
+    // its iso15118_extensions.charging_needs subscription callback when
+    // BPT direction is determined at the protocol layer (sign of
+    // EVTargetEnergyRequest). Threadsafe via the atomic store.
+    void apply_protocol_direction(bool reverse);
 protected:
     // command handler functions (virtual)
     virtual types::powermeter::TransactionStartResponse
@@ -47,9 +52,12 @@ private:
     std::optional<std::chrono::steady_clock::time_point> last_sample_time;
 
     // Direction flag, latched at init() from mod->config.force_discharge_meter.
-    // Workaround for the EVSE-SIG-BRD2X simulation emitting unsigned
-    // active-power magnitudes only. Plain bool -- set once at boot,
-    // never modified at runtime.
+    // EVSE-SIG-BRD2X CT is direction-insensitive, so the sign must come
+    // from either (a) the boot config (force_discharge_meter), or
+    // (b) protocol state via apply_protocol_direction() from the parent
+    // SigboardNXP module's iso15118_extensions charging_needs subscription.
+    // std::atomic so the iso15118 callback thread and the serial publish
+    // thread can both touch it without a lock.
     std::atomic<bool> reverse_meter{false};
 
     types::powermeter::Powermeter sigboard_to_everest(const PowerMeter& p);

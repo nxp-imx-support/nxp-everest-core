@@ -11,6 +11,7 @@
 #include <generated/interfaces/ac_rcd/Implementation.hpp>
 #include <generated/interfaces/evse_board_support/Implementation.hpp>
 #include <generated/interfaces/powermeter/Implementation.hpp>
+#include <generated/interfaces/iso15118_extensions/Interface.hpp>
 
 #include "sigboard_comms/evSerial.h"
 
@@ -32,18 +33,24 @@ public:
     SigboardNXP(const ModuleInfo& info, Everest::TelemetryProvider& telemetry,
                 std::unique_ptr<powermeterImplBase> p_powermeter,
                 std::unique_ptr<evse_board_supportImplBase> p_board_support, std::unique_ptr<ac_rcdImplBase> p_rcd,
+		std::vector<std::unique_ptr<iso15118_extensionsIntf>> r_iso15118_extensions,
                 Conf& config) :
         ModuleBase(info),
         telemetry(telemetry),
         p_powermeter(std::move(p_powermeter)),
         p_board_support(std::move(p_board_support)),
         p_rcd(std::move(p_rcd)),
+	r_iso15118_extensions(std::move(r_iso15118_extensions)),
         config(config){};
 
     Everest::TelemetryProvider& telemetry;
     const std::unique_ptr<powermeterImplBase> p_powermeter;
     const std::unique_ptr<evse_board_supportImplBase> p_board_support;
     const std::unique_ptr<ac_rcdImplBase> p_rcd;
+    // Optional (max 1). Used to follow BPT direction from the protocol
+    // stack via charging_needs.v2x_charging_parameters.ev_target_energy_request;
+    // if empty, force_discharge_meter alone drives meter sign.
+    const std::vector<std::unique_ptr<iso15118_extensionsIntf>> r_iso15118_extensions;
     const Conf& config;
 
     evSerial serial;

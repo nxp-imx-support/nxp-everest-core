@@ -91,12 +91,21 @@ types::powermeter::Powermeter powermeterImpl::sigboard_to_everest(const PowerMet
     return j;
 }
 
+void powermeterImpl::apply_protocol_direction(bool reverse) {
+    const bool prev = reverse_meter.exchange(reverse);
+    if (prev != reverse) {
+        EVLOG_info << "SigboardNXP: reverse_meter -> "
+                   << (reverse ? "ON  (BPT discharge, EV -> grid)"
+                               : "OFF (charging, grid -> EV)");
+    }
+}
+
 void powermeterImpl::init() {
     reverse_meter = mod->config.force_discharge_meter;
     if (reverse_meter) {
-        EVLOG_info << "SigboardNXP: force_discharge_meter=true; "
-                   << "power_W and current_A will be negated for the "
-                   << "duration of this EVerest session (BPT discharge demo).";
+        EVLOG_info << "SigboardNXP: force_discharge_meter=true at boot; "
+                   << "power_W and current_A negated until an ISO 15118-20 "
+                   << "BPT session overrides via charging_needs, if any.";
     }
 
     mod->serial.signalPowerMeter.connect([this](const PowerMeter& p) { publish_powermeter(sigboard_to_everest(p)); });

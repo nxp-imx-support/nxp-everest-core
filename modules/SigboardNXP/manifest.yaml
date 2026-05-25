@@ -33,8 +33,10 @@ config:
       is a demo workaround for ISO 15118-20 AC BPT discharge sessions on
       the EVSE-SIG-BRD2X, which is a simulation-only board emitting
       unsigned active-power magnitudes (no real metrology, no direction
-      sensing). Use a dedicated EVerest config file for discharge demos
-      and leave at false for normal charging.
+      sensing). Acts as the boot-time default for reverse_meter; if an
+      iso15118_extensions provider is connected (typically Evse15118D20),
+      protocol-derived direction (sign of EVTargetEnergyRequest from
+      ChargingNeeds.v2x_charging_parameters) takes over at runtime.
     type: boolean
     default: false
 provides:
@@ -47,8 +49,20 @@ provides:
   rcd:
     interface: ac_rcd
     description: RCD interface of the connected RCD
+# Optional connection to an iso15118_extensions provider (typically
+# Evse15118D20). Used to derive powermeter direction from the BPT-aware
+# protocol stack via the charging_needs variable. The sign of
+# v2x_charging_parameters.ev_target_energy_request indicates direction:
+# negative = EV intends to discharge, positive = EV intends to charge.
+# When unconnected, the meter sign follows force_discharge_meter only.
+requires:
+  iso15118_extensions:
+    interface: iso15118_extensions
+    min_connections: 0
+    max_connections: 1
 enable_telemetry: true
 metadata:
   license: https://opensource.org/licenses/Apache-2.0
   authors:
     - Octavian-Tiberiu Sirbu, NXP
+    - Marouene Boubakri, NXP
