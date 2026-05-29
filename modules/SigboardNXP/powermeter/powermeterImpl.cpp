@@ -18,11 +18,21 @@ types::powermeter::Powermeter powermeterImpl::sigboard_to_everest(const PowerMet
     // EVSE-SIG-BRD2X does not provide phaseSeqError
     //j.phase_seq_error = p.phaseSeqError;
 
+    // Per IEC 61851 the contactor is open until State C (Charging). Any
+    // non-zero active power reported by the SigBoard while the relay is
+    // open is metrology noise (ADC offset, sensor drift), not energy flow.
+    // Zero the raw inputs so the energy integrator below adds zero and
+    // downstream consumers see a clean 0 W during State B (PrepareCharging
+    // / ISO 15118 handshake).
+    const bool relay_open = !relay_closed.load();
+    const float wattL1_in = relay_open ? 0.0f : p.wattL1;
+    const float irmsL1_in = relay_open ? 0.0f : p.irmsL1;
+
     // The EVSE-SIG-BRD2X is a simulation board emitting unsigned
     // active-power magnitudes only. For ISO 15118-20 BPT discharge
     // demos, the operator selects a discharge EVerest config file
     // with force_discharge_meter: true, and we negate here.
-    const float wattL1 = reverse_meter.load() ? -p.wattL1 : p.wattL1;
+    const float wattL1 = reverse_meter.load() ? -wattL1_in : wattL1_in;
 
     // Integrate signed active power over the elapsed interval since the
     // previous publish to maintain separate monotonic import / export
@@ -74,7 +84,7 @@ types::powermeter::Powermeter powermeterImpl::sigboard_to_everest(const PowerMet
     // session_info view) see negative current during BPT discharge.
     // EVSE-SIG-BRD2X supports only single phase configurations
     types::units::Current amp;
-    const float i_signed = (wattL1 >= 0.0f) ? p.irmsL1 : -p.irmsL1;
+    const float i_signed = (wattL1 >= 0.0f) ? irmsL1_in : -irmsL1_in;
     amp.L1 = i_signed;
     amp.L2 = 0;
     amp.L3 = 0;
@@ -107,6 +117,13 @@ void powermeterImpl::init() {
                    << "power_W and current_A negated until an ISO 15118-20 "
                    << "BPT session overrides via charging_needs, if any.";
     }
+
+    // Track relay state so the publish path can suppress readings while
+    // the contactor is open. signalRelaisState is the BSP's authoritative
+    // contactor status; same signal feeds the board_support PowerOn/Off
+    // events that EvseManager observes.
+    mod->serial.signalRelaisState.connect(
+        [this](bool relais_state) { relay_closed.store(relais_state); });
 
     mod->serial.signalPowerMeter.connect([this](const PowerMeter& p) { publish_powermeter(sigboard_to_everest(p)); });
 }

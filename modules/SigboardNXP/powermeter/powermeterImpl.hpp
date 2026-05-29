@@ -60,6 +60,15 @@ private:
     // thread can both touch it without a lock.
     std::atomic<bool> reverse_meter{false};
 
+    // Mirror of the contactor/relay state, kept in sync with
+    // signalRelaisState from the serial layer. sigboard_to_everest()
+    // zeros wattL1 and irmsL1 while this is false so that no
+    // energy/power is reported during State B (relay open), matching
+    // the IEC 61851 contract of no energy transfer before State C.
+    // Atomic because it is updated from the serial signal callback and
+    // read from the powermeter publish callback.
+    std::atomic<bool> relay_closed{false};
+
     types::powermeter::Powermeter sigboard_to_everest(const PowerMeter& p);
 };
 
