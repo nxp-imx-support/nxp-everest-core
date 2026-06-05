@@ -125,6 +125,31 @@ void powermeterImpl::init() {
     mod->serial.signalRelaisState.connect(
         [this](bool relais_state) { relay_closed.store(relais_state); });
 
+    // Reset BPT direction at the session boundary. reverse_meter is only
+    // meaningful for an active ISO 15118-20 BPT discharge: the parent module's
+    // iso15118_extensions.charging_needs callback drives it via
+    // apply_protocol_direction(). ISO 15118-2 AC and basic IEC 61851 never emit
+    // charging_needs, so once a -20 discharge latches reverse_meter true it
+    // would otherwise persist into the next session and keep exporting that
+    // session's energy as discharge (the EVSE-SIG-BRD2X CT is direction-
+    // insensitive, so the sign is entirely software state). On unplug
+    // (CP State A) the session has ended; revert to the configured boot default
+    // so the next session starts in the charge direction unless an ISO 15118-20
+    // BPT EV again requests discharge. State A is used rather than State B
+    // because B can recur mid-session on pause/resume, which must not clear an
+    // active discharge.
+    mod->serial.signalCPState.connect([this](CpState cp_state) {
+        if (cp_state == CpState_STATE_A) {
+            const bool def = mod->config.force_discharge_meter;
+            const bool prev = reverse_meter.exchange(def);
+            if (prev != def) {
+                EVLOG_info << "SigboardNXP: vehicle unplugged (CP State A); "
+                           << "reverse_meter reset to configured default ("
+                           << (def ? "discharge" : "charge") << ").";
+            }
+        }
+    });
+
     mod->serial.signalPowerMeter.connect([this](const PowerMeter& p) { publish_powermeter(sigboard_to_everest(p)); });
 }
 
